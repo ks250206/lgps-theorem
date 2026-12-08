@@ -1,0 +1,22 @@
+name: Lean proofs
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          auto-config: "false"
+          build: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Fetch compiled dependencies for the proof modules
+        run: lake exe cache get Mathlib.Data.Nat.Basic Mathlib.Data.Finset.Card Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+      - name: Verify proofs and examples
+        run: lake build

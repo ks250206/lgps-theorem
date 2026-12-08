@@ -1,0 +1,92 @@
+# LGPS の組成・Li サイト・拡散経路の形式証明
+
+Li₁₀GeP₂S₁₂（LGPS）とその理想置換モデルを扱う Lean 4 / Mathlib ライブラリ。電荷中性と骨格の原子数から Li 量を導き、四つの Li サイトを採用したときの未占有候補位置を数える。拡散については、近接する Li1 対を含む有限グラフで、経路の連結性と一回のホップの許容条件を検証する。
+
+## 組成から導けること
+
+`Framework n` は、正の自然数 `n` 個の式量単位に含まれる各元素の個数を自然数で持つ。組成係数は各個数を `n` で割って読む。`rescale k` は個数と倍率をともに正の整数 `k` 倍する。`n` は組成の規格化に使う数で、結晶学的単位胞数を指定するものではない。
+
+以下では各元素記号を `n` 式量単位での原子数とし、`M = Ge + Si + Sn` と置く。モデルの仮定は次の三式である。
+
+| 仮定 | 式 |
+| --- | --- |
+| 形式価数 Li⁺、P⁵⁺、Ge⁴⁺、Si⁴⁺、Sn⁴⁺、S²⁻、Cl⁻ での電荷中性 | Li + 5P + 4M = 2S + Cl |
+| 四面体骨格カチオンの総数 | P + M = 3n |
+| アニオンの総数 | S + Cl = 12n |
+
+三式から **Li + Cl = 9n + M** および **Li + P + Cl = 12n** が従う。Cl 量を固定すると `max(0, 9n − Cl) ≤ Li ≤ 12n − Cl`。Cl = 0 なら `9n ≤ Li ≤ 12n` であり、Ge だけを四価元素とする場合は `Li = 9n + Ge` となる。追加条件 `P ≥ n` を与えた場合に限り、上限を `M ≤ 2n`、`Li + Cl ≤ 11n` に強められる。標準構造の P2（2b）完全占有は、この追加条件を満たす一例である。[Kuhn ら、表 2](https://doi.org/10.1039/C3CP51985F)
+
+Li–P–Ge–S 部分系では、中性組成の和の中性と、原子数としての恒等式 `2 Li₃PS₄ + Li₄GeS₄ = Li₁₀GeP₂S₁₂` を証明した。置換は整数カウントを一つずつ変更し、戻り値の型 `Framework n` が電荷中性と二つの骨格制約の保存を要求する。
+
+| 操作 | 適用条件 | 1 回の変化（規格化前） |
+| --- | --- | --- |
+| P → Ge | P > 0 | P を 1 減らし、Ge と Li を各 1 増やす |
+| Ge → Si、Ge → Sn | Ge > 0 | Ge を 1 減らし、置換先を 1 増やす。Li は一定 |
+| S → Cl | S > 0 かつ Li > 0 | S と Li を各 1 減らし、Cl を 1 増やす |
+
+## 証明に含まれる組成例
+
+| Lean での名称 | n | 式量単位あたりの組成 | Li 原子数（n 式量単位） |
+| --- | ---: | --- | ---: |
+| `Examples.standard` | 1 | Li₁₀GeP₂S₁₂ | 10 |
+| `Examples.sn50` | 2 | Li₁₀Ge₀.₅Sn₀.₅P₂S₁₂ | 20 |
+| `Examples.sn50Cl` | 2 | Li₉.₅Ge₀.₅Sn₀.₅P₂S₁₁.₅Cl₀.₅ | 19 |
+
+標準組成には実験報告がある。Ge/Sn 50% 例は標準組成を 2 倍して一つの Ge を Sn に置換し、Cl 例はそこから S を一つ置換した形式例である。これらの計算で固溶限界や相の生成は判定できない。[Kamaya ら（2011）](https://doi.org/10.1038/nmat3066)
+
+実験との比較では骨格条件も確認する必要がある。Sn/Si を含む LGPS 型固溶体で構造解析された系列 Li₁₀₊δ[SnᵧSi₁₋ᵧ]₁₊δP₂₋δS₁₂ は、四面体カチオンが式量単位あたり 3 個の例である。一方、Cl を含む報告組成 Li₉.₅₄Si₁.₇₄P₁.₄₄S₁₁.₇Cl₀.₃ は Si + P = 3.18 となり、本モデルの `P + M = 3n` の適用範囲外にある。[Sn/Si 系の中性子回折](https://doi.org/10.1021/acs.chemmater.9b00743)・[Kato らの Cl 含有系](https://doi.org/10.1038/nenergy.2016.30)
+
+## Li の占有と未占有候補数
+
+Kuhn らの単結晶 X 線回折による正方晶構造モデル（P4₂/nmc、Z = 2）を採用する。表の数は Wyckoff 多重度から数えた位置数である。回折で精密化された各軌道の平均占有率は、原論文の表 2 に別に記載されている。[Kuhn ら、表 1・2](https://doi.org/10.1039/C3CP51985F)
+
+| サイト | Wyckoff 位置 | 単位胞あたりの候補数 | 式量単位あたりの候補数 |
+| --- | --- | ---: | ---: |
+| Li1 | 16h | 16 | 8 |
+| Li2 | 4d | 4 | 2 |
+| Li3 | 8f | 8 | 4 |
+| Li4 | 4c | 4 | 2 |
+
+`LiSites c` は各軌道の Li 個数が上表の上限の `n` 倍以下で、総和が組成 `c.Li` と一致する整数配分を表す。この仮定で次を証明した。
+
+- 全軌道の未占有候補数は **16n − Li = 4n + P + Cl ≥ 4n**。標準組成は式量単位あたり 6 個、Ge/Sn 50% 例は 2 式量単位で 12 個となる。
+- c 軸チャネルを構成する Li1（16h）と Li3（8f）について、未占有候補数は **P + Cl + Li(4d) + Li(4c)**。Li(4d) = 2n を仮定すれば少なくとも 2n 個である。
+- 標準の整数配分例は 16h・8f・4d・4c の順に (4, 3, 2, 1)。この数は計数例として選んだ。置換組成にも同じ四軌道を使うとき、その適用は追加仮定になる。
+
+候補位置には互いに近い対が含まれる。16n 個から Li 数を引いた値だけでは、特定の基準構造に対する欠陥濃度、同時に占有できる独立位置の数、輸送に寄与する可動空孔数は決まらない。
+
+## 局所的な拡散ネットワーク
+
+`Diffusion.graph` は 5 頂点を次の順に結ぶ無向グラフである。Li1a と Li1b は近接する Li1 候補の代表点を表す。
+
+```text
+Li4 ─ Li1a ─ Li1b ─ Li3 ─ Li2
+```
+
+Li1–Li3 のチャネル、Li1 に近い Li4、Li3 に近い Li2、約 1.6 Å の Li1–Li1 対を参考に、各種類の辺を一つずつ採用した。Li1a と Li1b の同時占有を禁止するのは、この局所モデルの仮定である。全結晶への周期的な接続や、温度に依存するサイト分裂は組み込んでいない。[単結晶構造と Li1 対の議論](https://doi.org/10.1039/C3CP51985F)・[ジャンプ経路とサイト分裂の考察、図 1](https://doi.org/10.1021/jacs.5c10283)
+
+`connected` は指定した辺から全頂点間の到達可能性を証明する。`LegalHop` は、始点が占有、終点が未占有、両者が隣接し、始点から Li を取り去った後の他の Li と終点が競合しないことを要求する。`hop_count` と `hop_admissible` は、この一手で粒子数と排他条件が保たれることを示す。例えば Li1a と Li3 に Li があると、空いている Li1b への Li3 からの移動は阻止される。一方、Li1a にのみ Li があると Li1b への交換は許される。
+
+グラフは局所経路、`LiSites` は軌道ごとの総数を扱う。両者の対応を与える全サイト座標や微視的配置は入力していない。連結性の定理から、実結晶の長距離拡散、ホップ頻度、伝導度は導けない。
+
+## ビルドとソース
+
+Lean **4.36.0** と同梱の Lake、Mathlib **v4.36.0** を使用する。`lean-toolchain` でツールチェーンを、`lakefile.toml` で Mathlib のコミットを、`lake-manifest.json` で推移依存を固定した。Git と elan が使える環境で次を実行する。
+
+```sh
+git clone https://github.com/ks250206/lgps-theorem.git
+cd lgps-theorem
+lake exe cache get Mathlib.Data.Nat.Basic Mathlib.Data.Finset.Card Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+lake build
+```
+
+`import LGPS` で全モジュールを利用できる。GitHub Actions は push と pull request ごとに証明と組成例をビルドする。ライブラリの警告はエラーとして扱う。
+
+| ファイル | 主な定義・定理（名前空間 LGPS 以下） |
+| --- | --- |
+| [Composition.lean](LGPS/Composition.lean) | `Composition.add`、`Composition.from_endmembers` |
+| [Framework.lean](LGPS/Framework.lean) | `Framework.ofSulfide`、`rescale`、`li_formula`、`li_bounds`、`bounds_of_p_floor` |
+| [Substitution.lean](LGPS/Substitution.lean) | `Framework.subPToGe`、`subGeToSi`、`subGeToSn`、`dopeCl` |
+| [Sites.lean](LGPS/Sites.lean) | `LiSites.candidate_balance`、`unoccupied_formula`、`channel_formula` |
+| [Diffusion.lean](LGPS/Diffusion.lean) | `Diffusion.connected`、`close_pair_excluded`、`hop_count`、`hop_admissible` |
+| [Examples.lean](LGPS/Examples.lean) | `Examples.standard`、`sn50`、`sn50Cl`、`standardSites` |
