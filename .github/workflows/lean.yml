@@ -22,3 +22,5 @@ jobs:
         run: lake build
       - name: Compare periodic edges with the structural data
         run: python3 scripts/kuhn_structure.py --check-lean
+      - name: Reproduce all three structures and transverse thresholds
+        run: python3 -B scripts/transverse_thresholds.py --check
