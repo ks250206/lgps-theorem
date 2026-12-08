@@ -77,6 +77,28 @@ O については Li₁₀GeP₂S₁₂₋ₓOₓ の合成と S(1) への置換
 
 この実装が検証するのは置換前後の原子数と形式電荷である。各ハロゲンの Wyckoff 位置、固溶限、置換後のホップ経路は組成式だけからは決まらない。
 
+## Br・I 系の追加アニオンサイト
+
+Song らの試料 #8 と #18 には、公称組成と、回折で精密化した平均構造の占有率が報告されている。`LPSHalides` は原料の組成比から前者を、Wyckoff 多重度と占有率から後者を独立に計算する。[原論文](https://doi.org/10.1021/acs.chemmater.2c01608)・[補足表 S1–S3](https://doi.org/10.1021/acs.chemmater.2c01608.s001)・[Lean の実装](LGPS/LPSHalides.lean)
+
+| 公称組成（式量単位あたり） | アニオン総数 | 正電荷 = 負電荷の絶対値（素電荷単位） |
+| --- | --- | --- |
+| Li₁₀P₃S₁₂Br（#8） | 12 + 1 = 13 | 10 + 5×3 = 2×12 + 1 = 25 |
+| Li₁₀.₂₅P₃S₁₂.₂₅I₀.₇₅（#18） | 12.25 + 0.75 = 13 | 10.25 + 5×3 = 2×12.25 + 0.75 = 25.25 |
+
+Lean では式量単位をそれぞれ 2 倍、4 倍し、整数個の Li₂S・P₂S₅・LiX を加算して元素数、アニオン総数、電荷中性を証明する（`nominalBr_total_and_neutral`、`nominalI_total_and_neutral`）。形式価数は Li⁺、P⁵⁺、S²⁻、Br⁻、I⁻ とした。
+
+**サイト占有からの再計算。** Z = 2 なので、式量単位あたりの原子数への寄与は「単位胞内の多重度 × 占有率 g ÷ 2」。三つの 8g は合わせて 12 位置を占める。追加位置の寄与は 2a が g、4c が 2g となる。
+
+| 精密化表 | 通常の 8g サイト | 追加アニオン位置 | 中心値からの再計算（式量単位あたり） |
+| --- | --- | --- | --- |
+| 表 S2、Br 系、放射光 X 線 | S1 は S で完全占有。S2 と S3 の S 占有率は 0.8729(12)、0.778(2)。各々の残りを Br が占める | **S4 (2a)**、g = 0.510(2) | S = 11.1136、Br = 1.3964、合計 **12.510** |
+| 表 S3、I 系、中性子 | S1・S2・S3 はいずれも S で完全占有 | **I1 (4c)**、g = 0.505(8) | S = 12、I = 1.010、合計 **13.010** |
+
+`tableS2_inventory` と `tableS3_inventory` は表中の中心値の算術を検証する。括弧内は論文の標準不確かさで、証明は不確かさを含む推定や同時占有配置を扱わない。I1 (4c) と Li4 (4c) は z 座標が異なる別の軌道である。[補足資料 p. S-5、表 S2・S3](https://doi.org/10.1021/acs.chemmater.2c01608.s001)
+
+三つの 8g が満たされたこのモデルで総数が厳密に 13 となる条件は、Br 系では **g(S4) = 1**、I 系では **g(I1) = 1/2** である。I 系を半占有に理想化すると S₁₂I₁ となり、公称の S₁₂.₂₅I₀.₇₅ とは配分が異なる。表 S2 でも欄外の組成表記（S₁₁.₇Br₁.₁₃）と、同表の占有率行からの再計算は一致しない。サイト計算には上表の各行を用いた。[補足表 S2・S3 と図 S2](https://doi.org/10.1021/acs.chemmater.2c01608.s001)
+
 ## 局所的な拡散ネットワーク
 
 `Diffusion.graph` は 5 頂点を次の順に結ぶ無向グラフである。Li1a と Li1b は近接する Li1 候補の代表点を表す。
@@ -112,3 +134,4 @@ lake build
 | [Sites.lean](LGPS/Sites.lean) | `LiSites.candidate_balance`、`unoccupied_formula`、`channel_formula` |
 | [Diffusion.lean](LGPS/Diffusion.lean) | `Diffusion.connected`、`close_pair_excluded`、`hop_count`、`hop_admissible` |
 | [Examples.lean](LGPS/Examples.lean) | `Examples.standard`、`sn50`、`sn50Cl`、`standardSites` |
+| [LPSHalides.lean](LGPS/LPSHalides.lean) | `LPSHalides.nominalBr_total_and_neutral`、`nominalI_total_and_neutral`、`Sites.thirteen_iff`、`tableS2_inventory`、`tableS3_inventory` |
