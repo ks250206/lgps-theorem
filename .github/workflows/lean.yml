@@ -20,3 +20,5 @@ jobs:
         run: lake exe cache get Mathlib.Data.Nat.Basic Mathlib.Data.Finset.Card Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
       - name: Verify proofs and examples
         run: lake build
+      - name: Compare periodic edges with the structural data
+        run: python3 scripts/kuhn_structure.py --check-lean
